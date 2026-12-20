@@ -101,6 +101,10 @@ class InvoiceExtractor:
         self.llm = llm
         self.suppliers = suppliers
         self.po_dates = {p.purchase_order: p.purchase_order_date for p in purchase_orders or []}
+        self.po_items = {
+            p.purchase_order: {i.purchase_order_item for i in p.items}
+            for p in purchase_orders or []
+        }
 
     def extract(self, document_text: str, supplier_invoice: str) -> ExtractionResult:
         response = self.llm.chat(
@@ -161,6 +165,13 @@ class InvoiceExtractor:
             if qty is None or amount is None or not _digits(line.po_item):
                 report.line_flags.setdefault(i, "line cannot be converted")
                 continue
+            po, po_item = _digits(extracted.po_number), _digits(line.po_item).zfill(5)
+            # A number that is on the page but not a line of the PO is usually a part
+            # number read from the description (e.g. bearing "30206").
+            if po in self.po_items and po_item not in self.po_items[po]:
+                report.line_flags.setdefault(i, f"PO {po} has no line {po_item}")
+            if not line.unit.strip():
+                report.line_flags.setdefault(i, "unit of measure missing")
             items.append(
                 SupplierInvoiceItem(
                     supplier_invoice_item=str(i + 1).zfill(6),

@@ -49,6 +49,8 @@ CRITICAL = {
     "line_items",
     "gross_amount",
     "tax_amount",
+    "supplier_tax_id",
+    "bank_account",
 }
 
 

@@ -290,3 +290,81 @@ def test_unknown_supplier_goes_to_review(dataset):
         DOC.replace("Tax ID: 64-1162230", ""), "1"
     )
     assert result.needs_review and "supplier" in result.report.flags
+
+
+def test_po_line_must_exist_on_the_po_and_unit_must_be_present():
+    """Both silent errors of the 120-invoice evaluation: a part number from the item
+    description read as the PO line, and a unit lost by OCR."""
+    from app.extraction.extractor import InvoiceExtractor
+    from app.synthetic.generator import SyntheticP2PGenerator
+
+    ds = SyntheticP2PGenerator(seed=3).generate(n_invoices=5)
+    inv = ds.invoices[0]
+    po = next(p for p in ds.purchase_orders if p.purchase_order == inv.items[0].purchase_order)
+    supplier = next(s for s in ds.suppliers if s.supplier == inv.invoicing_party)
+    item = po.items[0]
+    amount = (item.net_price_amount * item.order_quantity).quantize(Decimal("0.01"))
+    text = (
+        f"Invoice INV-1 Date 2026-03-01 PO {po.purchase_order} Tax ID {supplier.tax_number}\n"
+        f"Row 1: Item: Bearing 30206 | Line Ref: 10 | Quantity: {item.order_quantity} | "
+        f"Price: {item.net_price_amount} | Total: {amount}\n"
+        f"Subtotal: {amount} Tax: 0.00 Total: {amount}"
+    )
+
+    def run(po_item, unit):
+        reply = {
+            "invoice_number": "INV-1",
+            "invoice_date": "2026-03-01",
+            "po_number": po.purchase_order,
+            "supplier_name": supplier.supplier_name,
+            "supplier_tax_id": supplier.tax_number,
+            "bank_account": None,
+            "currency": "USD",
+            "subtotal": str(amount),
+            "tax": "0.00",
+            "total": str(amount),
+            "lines": [
+                {
+                    "po_item": po_item,
+                    "description": "Bearing",
+                    "quantity": str(item.order_quantity),
+                    "unit": unit,
+                    "unit_price": str(item.net_price_amount),
+                    "amount": str(amount),
+                }
+            ],
+        }
+        return InvoiceExtractor(FakeLLM(reply), ds.suppliers, ds.purchase_orders).extract(text, "X")
+
+    assert run("30206", "EA").report.line_flags[0].startswith(f"PO {po.purchase_order} has no line")
+    assert (
+        run(str(int(item.purchase_order_item)), "").report.line_flags[0]
+        == "unit of measure missing"
+    )
+    assert 0 not in run(str(int(item.purchase_order_item)), "EA").report.line_flags
+
+
+@pytest.mark.parametrize(
+    ("change", "field", "reason"),
+    [
+        ({"bank_account": None}, "bank_account", "printed on the invoice but not read"),
+        ({"supplier_tax_id": None}, "supplier_tax_id", "printed on the invoice but not read"),
+        ({"bank_account": "ACCT-14804946640"}, "bank_account", "not found in document"),
+        ({"supplier_tax_id": "64-1162299"}, "supplier_tax_id", "not found in document"),
+    ],
+)
+def test_identifiers_the_fraud_checks_depend_on_must_be_read_faithfully(change, field, reason):
+    """A missing or invented account would switch the bank-change check off silently."""
+    report = validate(ExtractedInvoice.model_validate({**GOOD, **change}), DOC)
+    assert report.flags[field] == reason and report.needs_review
+
+
+def test_no_identifier_printed_means_none_is_correct():
+    doc = DOC.replace("Tax ID: 64-1162230\n", "").replace(
+        "Remit payment to account: ACCT-1480494664\n", ""
+    )
+    report = validate(
+        ExtractedInvoice.model_validate({**GOOD, "supplier_tax_id": None, "bank_account": None}),
+        doc,
+    )
+    assert "bank_account" not in report.flags and "supplier_tax_id" not in report.flags

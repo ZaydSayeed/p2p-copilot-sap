@@ -40,6 +40,14 @@ CRITICAL_FIELDS = {
     "totals",
     "po_number",
     "lines",
+    # The fraud and tax checks compare these with the supplier master record. A value the
+    # model invented, or one printed but not read, would switch those checks off silently.
+    "supplier_tax_id",
+    "bank_account",
+}
+PRINTED = {
+    "bank_account": re.compile(r"(?i)\b(?:account|acct|iban)\b[^\n]{0,40}?\d[\d\- ]{5,}"),
+    "supplier_tax_id": re.compile(r"(?i)\b(?:tax\s*id|vat|ein|tin)\b[^\n]{0,20}?\d[\d\- ]{5,}"),
 }
 NUMBER = re.compile(
     r"^\s*(?:USD|\$)?\s*-?\d{1,3}(?:,\d{3})*(?:\.\d+)?\s*$|^\s*(?:USD|\$)?\s*-?\d+(?:\.\d+)?\s*$"
@@ -127,6 +135,8 @@ def validate(extracted: ExtractedInvoice, source_text: str) -> ValidationReport:
         value = getattr(extracted, name)
         if value is not None and not string_in_text(value, norm):
             report.flag(name, "not found in document")
+        elif value is None and PRINTED[name].search(source_text):
+            report.flag(name, "printed on the invoice but not read")
 
     for name in ("subtotal", "tax", "total"):
         value = to_decimal(getattr(extracted, name))
