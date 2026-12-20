@@ -15,10 +15,13 @@ class Settings(BaseSettings):
     llm_provider: Literal["ollama", "watsonx"] = "ollama"
     ollama_base_url: str = "http://localhost:11434"
     llm_model: str = "granite3.3:8b"
+    embedding_model: str = "granite-embedding:278m"
 
     watsonx_api_key: str = ""
     watsonx_project_id: str = ""
     watsonx_url: str = "https://us-south.ml.cloud.ibm.com"
+
+    cors_origins: list[str] = ["http://localhost:5173"]
 
     sap_api_key: str = ""
     sap_sandbox_base_url: str = "https://sandbox.api.sap.com/s4hanacloud"
