@@ -43,8 +43,9 @@ class Supplier(SAPModel):
     supplier_name: str = Field(alias="SupplierName")
     country: str = Field(alias="Country")
     tax_number: str | None = Field(default=None, alias="TaxNumber1")
-    bank_account: str = Field(alias="BankAccount")
-    payment_terms: str = Field(alias="PaymentTerms")
+    # Not exposed by A_Supplier (bank data lives in A_BusinessPartnerBank), so optional.
+    bank_account: str | None = Field(default=None, alias="BankAccount")
+    payment_terms: str | None = Field(default=None, alias="PaymentTerms")
 
 
 class Material(SAPModel):

@@ -70,8 +70,8 @@ class SupplierRow(Base):
     supplier_name: Mapped[str] = mapped_column(String(80), comment=sap("SupplierName"))
     country: Mapped[str] = mapped_column(String(3), comment=sap("Country"))
     tax_number: Mapped[str | None] = mapped_column(String(20), comment=sap("TaxNumber1"))
-    bank_account: Mapped[str] = mapped_column(String(34), comment=sap("BankAccount"))
-    payment_terms: Mapped[str] = mapped_column(String(12), comment=sap("PaymentTerms"))
+    bank_account: Mapped[str | None] = mapped_column(String(34), comment=sap("BankAccount"))
+    payment_terms: Mapped[str | None] = mapped_column(String(12), comment=sap("PaymentTerms"))
 
 
 class MaterialRow(Base):
