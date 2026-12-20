@@ -33,3 +33,9 @@ data/generated/
 .DS_Store
 .idea/
 .vscode/
+
+# Terraform
+.terraform/
+*.tfvars
+!*.tfvars.example
+*.tfplan

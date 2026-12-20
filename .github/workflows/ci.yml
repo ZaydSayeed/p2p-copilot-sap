@@ -75,3 +75,16 @@ jobs:
         run: npm run lint
       - name: Type-check and build
         run: npm run build
+
+  terraform:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: infra/terraform
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+      - name: Format
+        run: terraform fmt -check -recursive
+      - name: Validate
+        run: terraform init -backend=false -input=false && terraform validate

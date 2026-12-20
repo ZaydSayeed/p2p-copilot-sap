@@ -20,10 +20,13 @@ class Settings(BaseSettings):
     watsonx_api_key: str = ""
     watsonx_project_id: str = ""
     watsonx_url: str = "https://us-south.ml.cloud.ibm.com"
+    watsonx_model: str = "ibm/granite-3-3-8b-instruct"
+    watsonx_embedding_model: str = "ibm/granite-embedding-278m-multilingual"
 
     cors_origins: list[str] = ["http://localhost:5173"]
 
     app_env: Literal["development", "production"] = "development"
+    metrics_emf: bool = False  # print CloudWatch Embedded Metric Format lines
     auth_mode: Literal["demo", "cognito"] = "demo"
     cognito_region: str = "us-east-1"
     cognito_user_pool_id: str = ""
