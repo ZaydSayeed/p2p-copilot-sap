@@ -1,5 +1,10 @@
-# Local development stack: database, local LLM, and API.
-# Usage: make up   (then: make pull-model, once, to download Granite)
+# Local stack: database, API and web app. The LLM runs in Ollama.
+#
+# On a Mac, run Ollama natively (brew install ollama) so it can use the GPU; the API
+# reaches it at host.docker.internal. On a Linux machine with no native Ollama, start the
+# containerized one instead:  docker compose --profile llm up
+#
+# Usage: make up, then open http://localhost:8080
 
 services:
   db:
@@ -20,6 +25,7 @@ services:
 
   ollama:
     image: ollama/ollama:latest
+    profiles: ["llm"]
     ports:
       - "11434:11434"
     volumes:
@@ -30,14 +36,21 @@ services:
     environment:
       DATABASE_URL: postgresql+psycopg://p2p:p2p@db:5432/p2p
       LLM_PROVIDER: ollama
-      OLLAMA_BASE_URL: http://ollama:11434
+      OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://host.docker.internal:11434}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     ports:
       - "8000:8000"
     depends_on:
       db:
         condition: service_healthy
-      ollama:
-        condition: service_started
+
+  web:
+    build: ./frontend
+    ports:
+      - "8080:80"
+    depends_on:
+      - api
 
 volumes:
   pgdata:
