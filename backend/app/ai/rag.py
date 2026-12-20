@@ -16,10 +16,10 @@ from pydantic import BaseModel, Field, ValidationError
 from sqlalchemy.orm import Session
 
 from app.ai.governance import log_llm_call
-from app.ai.policy import Retrieved, retrieve
+from app.ai.policy import Retrieved, retrieve, section_number
 from app.llm import LLMClient
 
-PROMPT_VERSION = "policy-qa-v1"
+PROMPT_VERSION = "policy-qa-v2"
 MIN_SIMILARITY = 0.60
 TOP_K = 4
 
@@ -34,6 +34,8 @@ policy for AP clerks and buyers.
 Rules:
 - Use ONLY the policy sections provided. Do not use outside knowledge.
 - If the sections do not answer the question, set answerable to false.
+- If the message is not a question about what the policy requires (for example a request \
+for a poem, a story, a joke or an opinion), set answerable to false.
 - Cite every section you rely on by its number, e.g. "3.2", in citations, and mention it \
 in the answer as (§3.2).
 - Be brief and practical: 1 to 4 sentences. Quote limits and amounts exactly."""
@@ -89,7 +91,7 @@ class PolicyAssistant:
         if out is None:
             answer = PolicyAnswer(question, DECLINE, [], True, "invalid model output", relevant)
         else:
-            cited = [c.strip().lstrip("§") for c in out.citations]
+            cited = [section_number(c) or c.strip() for c in out.citations]
             cited += re.findall(r"§\s?(\d+\.\d+)", out.answer)
             cited = list(dict.fromkeys(c for c in cited if c))
             if not out.answerable:

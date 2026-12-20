@@ -22,7 +22,7 @@ from app.ai.governance import log_llm_call
 from app.ai.sql_guard import UnsafeSQL, guard
 from app.llm import LLMClient
 
-PROMPT_VERSION = "nl-sql-v1"
+PROMPT_VERSION = "nl-sql-v2"
 STATEMENT_TIMEOUT_MS = 5000
 
 SCHEMA_DOC = """analytics.suppliers(supplier, supplier_name, country, payment_terms)
@@ -55,6 +55,11 @@ Rules:
 - One SELECT statement only. Never modify data.
 - Use only the views and columns listed. Qualify views with the analytics schema.
 - Give columns readable aliases. Round money to 2 decimals.
+- Money columns (net_value, gross_amount, tax_amount, amount, amount_at_risk) are numeric \
+amounts in currency units, not cents. Never divide or multiply them.
+- invoices.gross_amount is already the invoice total. Join invoice_lines only when the \
+question is about lines: joining it to sum header amounts counts each invoice once per line.
+- When results are per supplier, show supplier_name.
 - Order results meaningfully and return at most 50 rows unless asked otherwise.
 - If the question cannot be answered from these views, return an empty sql and explain why."""
 

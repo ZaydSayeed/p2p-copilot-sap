@@ -272,3 +272,23 @@ def test_release_authority_uses_the_1000_dollar_limit(db):
         total = sum((e.amount_at_risk for e in excs), Decimal("0"))
         expected = "AP supervisor" if total >= 1000 else "AP clerk"
         assert release_authority(excs).startswith(expected)
+
+
+@pytest.mark.parametrize(
+    ("citation", "number"),
+    [
+        ("3.2", "3.2"),
+        ("§3.2", "3.2"),
+        ("[4.3] Supplier tax ID: Every invoice must show...", "4.3"),
+        ("5.2 Release authority (MRBR)", "5.2"),
+        ("3.3: The quantity invoiced may not exceed...", "3.3"),
+        ("10.12", "10.12"),
+        ("Section three", None),
+        ("3.25", "3.25"),
+        ("2247.50", None),
+    ],
+)
+def test_section_number_accepts_the_shapes_models_cite_in(citation, number):
+    from app.ai.policy import section_number
+
+    assert section_number(citation) == number

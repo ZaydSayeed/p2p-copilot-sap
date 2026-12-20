@@ -57,6 +57,17 @@ def load_sections(path: Path = POLICY_PATH) -> list[PolicySection]:
     return sections
 
 
+_SECTION_REF = re.compile(r"^\W*(\d{1,2}\.\d{1,2})(?!\d)")
+
+
+def section_number(citation: str) -> str | None:
+    """The section number a citation points at. Models cite in many shapes for the same
+    section: "3.2", "§3.2", "[3.2]", "3.2 Price tolerance", "3.2: <quoted text>". The
+    number is what is checked; anything after it is ignored."""
+    m = _SECTION_REF.match(citation)
+    return m.group(1) if m else None
+
+
 def index_policy(session: Session, llm: LLMClient) -> int:
     sections = load_sections()
     vectors = llm.embed([s.for_embedding for s in sections])
@@ -79,6 +90,7 @@ __all__ = [
     "index_policy",
     "load_sections",
     "retrieve",
+    "section_number",
     "sections_by_id",
 ]
 

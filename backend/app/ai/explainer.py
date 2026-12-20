@@ -23,12 +23,12 @@ from pydantic import BaseModel, Field, ValidationError
 from sqlalchemy.orm import Session
 
 from app.ai.governance import log_llm_call
-from app.ai.policy import Retrieved, sections_by_id
+from app.ai.policy import Retrieved, section_number, sections_by_id
 from app.db.tables import AuditEventRow, InvoiceExceptionRow, SupplierInvoiceRow
 from app.domain.exceptions import FRAUD_RISK, ExceptionCode
 from app.llm import LLMClient
 
-PROMPT_VERSION = "exception-explainer-v1"
+PROMPT_VERSION = "exception-explainer-v2"
 CLERK_RELEASE_LIMIT = Decimal("1000.00")
 
 
@@ -72,7 +72,7 @@ sections. Write for a busy AP clerk.
 Rules:
 - Use only the facts and policy given. Never invent numbers, names or documents.
 - recommended_action must be one of the allowed actions listed.
-- Cite the policy sections you rely on by number (e.g. "3.2").
+- Cite the policy sections you rely on by number only, e.g. ["3.2", "5.2"].
 - summary: one or two sentences saying what is wrong and how much money is at risk.
 - rationale: why this action, per the policy.
 - next_steps: 2 to 4 short, concrete steps."""
@@ -91,7 +91,7 @@ class _Output(BaseModel):
     recommended_action: str
     rationale: str
     next_steps: list[str] = Field(max_length=5)
-    citations: list[str]
+    citations: list[str] = Field(description="Section numbers only, e.g. ['3.2', '5.2']")
 
 
 @dataclass
@@ -226,7 +226,7 @@ class ExceptionExplainer:
         if out is not None:
             if out.recommended_action not in {a.value for a in actions}:
                 errors.append(f"action '{out.recommended_action}' is not allowed")
-            cited = [c.strip().lstrip("§") for c in out.citations]
+            cited = [section_number(c) or c.strip() for c in out.citations]
             if not cited:
                 errors.append("no policy citation")
             if bad := set(cited) - {p.section for p in policy}:
