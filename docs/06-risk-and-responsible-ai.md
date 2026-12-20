@@ -30,7 +30,7 @@ Likelihood and impact are rated before (inherent) and after (residual) the contr
 | R8 | **Automation bias**: clerks accept recommendations without reading | M / M | The calculation and the three-way comparison are shown before the recommendation; a release needs a written note; the shadow-mode pilot measures agreement and reviews every disagreement; recommendations labeled as AI or rule-based | M / M | AP supervisor |
 | R9 | **Silent model or prompt regression** after an upgrade | M / M | Prompt versions in the log; golden-set evaluations (`make eval-ai`, `make eval-extraction`) gate any change; CloudWatch alarm when fewer than 80% of explanations pass validation in an hour | L / M | Application support |
 | R10 | **Model provider outage** | M / L | The deterministic matching engine and queue work without the model; explanations fall back to the template; extraction falls back to manual entry | L / L | Application support |
-| R11 | **Supplier data sent to a third party** | M / M | Granite runs on IBM watsonx.ai under the client's IBM account, or locally; the model sees invoice and policy text, never bank details or credentials | L / M | IT security, DPO |
+| R11 | **Supplier data sent to a third party** | M / M | Granite runs on IBM watsonx.ai under the client's IBM account, or locally; the model sees invoice and policy text; the only bank detail it reads is the account printed on the invoice during extraction, and it never sees master-data bank accounts or credentials | L / M | IT security, DPO |
 | R12 | **The business case does not materialize** | M / M | Phase 1 measures the two uncertain value lines before build; Gate 1 is a real go / no-go ([roadmap](05-roadmap.md)) | L / M | Controller |
 
 ## What this design does not protect against

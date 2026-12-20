@@ -7,7 +7,7 @@ const money0 = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'US
 export const usd0 = (v: string | number) => money0.format(Number(v))
 export const qty = (v: string | number) => Number(v).toLocaleString('en-US', { maximumFractionDigits: 3 })
 export const pct = (v: number | null | undefined) =>
-  v === null || v === undefined ? '' : `${(v * 100).toFixed(1)}%`
+  v === null || v === undefined ? '–' : `${(v * 100).toFixed(1)}%`
 export const date = (v: string) =>
   new Date(v.length === 10 ? `${v}T00:00:00` : v).toLocaleDateString('en-US', {
     year: 'numeric', month: 'short', day: 'numeric',
