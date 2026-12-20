@@ -368,3 +368,25 @@ def test_no_identifier_printed_means_none_is_correct():
         doc,
     )
     assert "bank_account" not in report.flags and "supplier_tax_id" not in report.flags
+
+
+def test_po_number_must_exist_in_sap(dataset):
+    """Held-out silent error: OCR turned PO 4500000005 into '450000000śł', which is on the
+    page (so grounding passed) but is not a purchase order."""
+    from app.extraction.extractor import InvoiceExtractor
+
+    pos = dataset.purchase_orders
+    doc = DOC.replace("4500000054", "4599999999")
+    unknown = InvoiceExtractor(FakeLLM({**GOOD, "po_number": "4599999999"}), dataset.suppliers, pos)
+    report = unknown.extract(doc, "X").report
+    assert report.flags["po_number"] == "no purchase order 4599999999 in SAP"
+    assert report.needs_review
+    garbled = InvoiceExtractor(
+        FakeLLM({**GOOD, "po_number": "450000000śł"}), dataset.suppliers, pos
+    )
+    assert (
+        "po_number" in garbled.extract(DOC.replace("4500000054", "450000000śł"), "X").report.flags
+    )
+    known = pos[0].purchase_order
+    ok = InvoiceExtractor(FakeLLM({**GOOD, "po_number": known}), dataset.suppliers, pos)
+    assert "po_number" not in ok.extract(DOC.replace("4500000054", known), "X").report.flags

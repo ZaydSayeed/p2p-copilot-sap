@@ -142,6 +142,13 @@ class InvoiceExtractor:
         report: ValidationReport,
         document_text: str = "",
     ) -> SupplierInvoice | None:
+        po_number = _digits(extracted.po_number)
+        # OCR can garble a PO number into something that is on the page but is not a PO
+        # ("4500000005" read as "450000000śł"); grounding alone does not catch that.
+        # Checked before any early return so the flag never depends on the supplier match.
+        if self.po_items and po_number not in self.po_items:
+            report.flag("po_number", f"no purchase order {po_number or '(blank)'} in SAP")
+
         supplier = determine_supplier(extracted, self.suppliers)
         if supplier is None:
             report.flag("supplier", "no confident match in supplier master data")
@@ -151,7 +158,7 @@ class InvoiceExtractor:
         if doc_date is None or total is None or tax is None:
             return None
         resolved, ambiguous = resolve_ambiguous_date(
-            doc_date, document_text, self.po_dates.get(_digits(extracted.po_number))
+            doc_date, document_text, self.po_dates.get(po_number)
         )
         if ambiguous:
             report.notes["invoice_date"] = (
