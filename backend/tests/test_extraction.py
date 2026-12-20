@@ -154,15 +154,76 @@ def test_line_arithmetic_and_grounding():
     bad_qty = {**GOOD, "lines": [{**GOOD["lines"][0], "quantity": "730"}]}
     assert validate(ExtractedInvoice.model_validate(bad_qty), DOC).line_flags
     swapped = {**GOOD, "lines": [{**GOOD["lines"][0], "po_item": "Polypropylene pellets"}]}
-    assert not validate(ExtractedInvoice.model_validate(swapped), DOC).line_flags  # caught later
+    assert (
+        "not a line number" in validate(ExtractedInvoice.model_validate(swapped), DOC).line_flags[0]
+    )
+    model_number = {**GOOD, "lines": [{**GOOD["lines"][0], "po_item": "M18"}]}
+    assert validate(ExtractedInvoice.model_validate(model_number), DOC).line_flags
 
 
-def test_inconsistent_document_is_not_an_extraction_error():
-    # The supplier's own total is wrong; extraction copied it faithfully. That is the
-    # matching engine's job (BD tolerance), not a reason to distrust the extraction.
+def test_totals_that_do_not_add_up_go_to_review():
+    # A swap (the subtotal read as the tax) is grounded, every number is on the page,
+    # but the arithmetic exposes it.
+    swapped = {**GOOD, "tax": "1,137.52", "subtotal": "93.85"}
+    report = validate(ExtractedInvoice.model_validate(swapped), DOC)
+    assert "totals" in report.flags and report.needs_review
+    # A supplier whose own total is wrong also goes to a person: stopped either way.
     doc = DOC.replace("1,231.37", "1,331.37")
     report = validate(ExtractedInvoice.model_validate({**GOOD, "total": "1,331.37"}), doc)
-    assert not report.needs_review
+    assert report.needs_review
+
+
+@pytest.mark.parametrize("garbled", ["5,979.5ął", "1,137.5ź", "12O.00", "1.2.3", "abc"])
+def test_ocr_noise_in_amounts_is_rejected_not_stripped(garbled):
+    from app.extraction.validation import to_decimal
+
+    assert to_decimal(garbled) is None
+
+
+@pytest.mark.parametrize(
+    ("printed", "value"),
+    [("USD 1,137.52", "1137.52"), ("$59.00", "59.00"), ("703", "703"), ("1.6181", "1.6181")],
+)
+def test_clean_amounts_parse(printed, value):
+    from app.extraction.validation import to_decimal
+
+    assert to_decimal(printed) == Decimal(value)
+
+
+def test_two_column_totals_table_becomes_label_value_pairs():
+    md = "| Subtotal | $5,523.80 |\n|---|---|\n| Sales tax | $455.71 |\n| Total due | $5,979.52 |"
+    assert tables_to_records(md).splitlines() == [
+        "Subtotal: $5,523.80",
+        "Sales tax: $455.71",
+        "Total due: $5,979.52",
+    ]
+
+
+def test_totals_rows_folded_into_item_table_are_not_line_items():
+    md = (
+        "| Item | Line Ref | Quantity | Unit | Price | Total |\n|---|---|---|---|---|---|\n"
+        "| Proximity sensor M18 | 10 | 16 | EA | $44.70 | $715.20 |\n"
+        "|  |  |  | Subtotal |  | $715.20 |\n|  |  |  | Sales tax |  | $59.00 |\n"
+        "|  |  |  | Total due |  | $774.20 |"
+    )
+    out = tables_to_records(md).splitlines()
+    assert out[0].startswith("Row 1: Item: Proximity sensor M18 | Line Ref: 10")
+    assert out[1:] == ["Subtotal: $715.20", "Sales tax: $59.00", "Total due: $774.20"]
+
+
+@pytest.mark.parametrize(
+    ("raw", "clean"),
+    [
+        ("CA Tax ID: 30-2844290", "30-2844290"),
+        ("Remit payment to account: ACCT-9321359594 Currency: USD.", "ACCT-9321359594"),
+        ("64-1162230", "64-1162230"),
+        (None, None),
+    ],
+)
+def test_identifiers_are_stripped_of_surrounding_text(raw, clean):
+    from app.extraction.extractor import clean_identifier
+
+    assert clean_identifier(raw) == clean
 
 
 # --------------------------------------------------------------------------- dates

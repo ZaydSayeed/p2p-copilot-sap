@@ -65,6 +65,17 @@ def resolve_ambiguous_date(
     return min(candidates, key=lambda d: abs((d - po_date).days)), True
 
 
+def clean_identifier(value: str | None) -> str | None:
+    """Tax IDs and bank accounts are sometimes copied with surrounding text ("CA Tax ID:
+    30-2844290", "Remit payment to account: ACCT-93213 Currency: USD."). Keep the token
+    that holds the identifier: the longest one with at least four digits."""
+    if value is None:
+        return None
+    tokens = [t.strip(".,;:") for t in value.split()]
+    candidates = [t for t in tokens if sum(ch.isdigit() for ch in t) >= 4]
+    return max(candidates, key=len) if candidates else value.strip() or None
+
+
 def determine_supplier(extracted: ExtractedInvoice, suppliers: list[Supplier]) -> Supplier | None:
     tax = _digits(extracted.supplier_tax_id)
     if tax:
@@ -103,6 +114,12 @@ class InvoiceExtractor:
         """Validate and convert a model response (also used to re-score cached responses)."""
         try:
             extracted = ExtractedInvoice.model_validate_json(response.content)
+            extracted = extracted.model_copy(
+                update={
+                    "supplier_tax_id": clean_identifier(extracted.supplier_tax_id),
+                    "bank_account": clean_identifier(extracted.bank_account),
+                }
+            )
         except ValidationError as exc:
             report = ValidationReport()
             report.flag("lines", "model output did not match the schema")

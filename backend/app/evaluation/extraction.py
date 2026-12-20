@@ -22,6 +22,7 @@ from pathlib import Path
 
 from app.domain.models import SupplierInvoice
 from app.extraction import InvoiceExtractor
+from app.extraction.parsing import PARSER_VERSION
 from app.extraction.prompts import EXTRACTION_PROMPT_VERSION
 from app.llm import LLMResponse, OllamaClient
 from app.matching import MatchingContext, MatchingEngine
@@ -96,7 +97,7 @@ def extract_all(seed: int, n_invoices: int, scanned_share: float, model: str):
     work = ROOT / f"extraction-seed{seed}-n{n_invoices}"
     pdf_dir, cache_dir = (
         work / "pdfs",
-        work / "cache" / f"{model.replace(':', '_')}-{EXTRACTION_PROMPT_VERSION}",
+        work / "cache" / f"{model.replace(':', '_')}-{EXTRACTION_PROMPT_VERSION}-{PARSER_VERSION}",
     )
     cache_dir.mkdir(parents=True, exist_ok=True)
     manifest_path = work / "manifest.json"

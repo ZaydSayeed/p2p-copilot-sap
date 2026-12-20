@@ -1,7 +1,7 @@
 """Versioned prompts. The version is logged with every extraction in the audit trail, so a
 change in behavior can be traced to the prompt that caused it."""
 
-EXTRACTION_PROMPT_VERSION = "invoice-extract-v2"
+EXTRACTION_PROMPT_VERSION = "invoice-extract-v3"
 
 EXTRACTION_SYSTEM = """You extract data from supplier invoices for an accounts payable team.
 
@@ -20,6 +20,9 @@ Rules:
     unit_price  <- Unit Price, Price, Rate, Each
     amount      <- Amount, Total, Line Total, Net Amount
   Rows that are subtotal/tax/total summaries are not line items.
+- subtotal, tax and total come from the lines labeled "Subtotal", "Sales tax" and
+  "Total due". Take each value from its own label; never compute one.
+- supplier_tax_id and bank_account: copy only the identifier itself, without labels.
 """
 
 EXTRACTION_USER = """Extract the invoice below into the JSON schema.

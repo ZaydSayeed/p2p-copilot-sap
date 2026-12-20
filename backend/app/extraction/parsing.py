@@ -9,6 +9,7 @@ Docling is an optional dependency (``uv sync --extra extraction``).
 
 from __future__ import annotations
 
+import re
 import sys
 from dataclasses import dataclass
 from functools import lru_cache
@@ -19,6 +20,13 @@ from pathlib import Path
 class ParsedDocument:
     text: str
     ocr_used: bool
+
+
+PARSER_VERSION = "docling-records-v2"  # part of the evaluation cache key
+
+SUMMARY_LABEL = re.compile(
+    r"^(sub\s*total|subtotal|sales tax|tax|vat|total( due)?|amount due)$", re.I
+)
 
 
 @lru_cache(maxsize=1)
@@ -32,7 +40,9 @@ def _converter():
         try:
             from docling.datamodel.pipeline_options import OcrMacOptions
 
-            options.ocr_options = OcrMacOptions(force_full_page_ocr=False)
+            # English only: with several languages enabled, Vision reads noisy zeros in
+            # scanned amounts as letters such as "ł" ("5,979.5ął" for 5,979.52).
+            options.ocr_options = OcrMacOptions(lang=["en-US"])
         except ImportError:  # older Docling
             pass
     return DocumentConverter(
@@ -71,17 +81,32 @@ def tables_to_records(markdown: str) -> str:
             continue
         header = _cells(lines[i])
         i += 2
-        n = 0
+        body = []
         while i < len(lines) and lines[i].lstrip().startswith("|"):
+            body.append(_cells(lines[i]))
+            i += 1
+        if len(header) == 2:
+            # A two-column table is a list of label/value pairs (the totals block); its
+            # "header" row is data, not column names.
+            for label, value in [header, *body]:
+                out.append(f"{label}: {value}")
+            continue
+        n = 0
+        for values in body:
+            filled = [v for v in values if v]
+            summary = next((v for v in filled if SUMMARY_LABEL.match(v)), None)
+            if summary and len(filled) <= 3:
+                # A subtotal/tax/total row that the layout model folded into the item
+                # table: emit it as a label/value pair, not as a line item.
+                out.append(f"{summary}: {filled[-1]}")
+                continue
             n += 1
-            values = _cells(lines[i])
             if len(values) == len(header):
                 pairs = [f"{h}: {v}" if h else v for h, v in zip(header, values, strict=True)]
                 out.append(f"Row {n}: " + " | ".join(pairs))
             else:  # OCR merged or split a header cell: labels would be wrong, so omit them
                 out.append(f"Columns: {' | '.join(header)}")
                 out.append(f"Row {n} (unlabeled, in column order): " + " | ".join(values))
-            i += 1
     return "\n".join(out)
 
 

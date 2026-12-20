@@ -6,12 +6,16 @@ The model's own confidence is not used. Each value is checked against the docume
     symbols, thousands separators and date formats). A value the model "computed" or
     invented will usually fail this.
   - parsing: dates and numbers must parse.
+  - parsing: numbers must be ONLY digits, separators and a currency mark. OCR noise such
+    as "5,979.5ął" is rejected, never silently stripped to a different number.
   - line arithmetic: quantity x unit price must equal the line amount, within the
     rounding of a printed unit price.
+  - totals arithmetic: the lines must add up to the subtotal, and subtotal + tax to the
+    total. Grounding alone cannot catch a swap (the subtotal read as the tax is still a
+    number on the page); arithmetic can.
 
-Header arithmetic (lines + tax = total) is deliberately NOT a reliability signal: when
-every number is grounded but they do not add up, the document itself is inconsistent,
-and that is an exception for the matching engine (BD), not an extraction error.
+A document whose own totals do not add up is sent to a person too. That costs nothing
+in safety: the invoice is stopped either way, and a person sees why.
 """
 
 from __future__ import annotations
@@ -26,15 +30,30 @@ from app.extraction.schema import ExtractedInvoice
 DATE_FORMATS = ["%Y-%m-%d", "%m/%d/%Y", "%d/%m/%Y", "%d %b %Y", "%B %d, %Y", "%b %d, %Y"]
 
 # Fields that must be trustworthy before an invoice can be matched without a person.
-CRITICAL_FIELDS = {"invoice_number", "invoice_date", "supplier", "total", "po_number", "lines"}
+CRITICAL_FIELDS = {
+    "invoice_number",
+    "invoice_date",
+    "supplier",
+    "subtotal",
+    "tax",
+    "total",
+    "totals",
+    "po_number",
+    "lines",
+}
+NUMBER = re.compile(
+    r"^\s*(?:USD|\$)?\s*-?\d{1,3}(?:,\d{3})*(?:\.\d+)?\s*$|^\s*(?:USD|\$)?\s*-?\d+(?:\.\d+)?\s*$"
+)
+CENT = Decimal("0.01")
 
 
 def to_decimal(value: str | None) -> Decimal | None:
-    if value is None:
+    """Parse a printed amount strictly. Anything but digits, thousands separators, one
+    decimal point and a currency mark returns None (and so goes to review)."""
+    if value is None or not NUMBER.match(str(value)):
         return None
-    cleaned = re.sub(r"[^\d.\-]", "", str(value))
     try:
-        return Decimal(cleaned) if cleaned not in ("", ".", "-") else None
+        return Decimal(re.sub(r"[^\d.\-]", "", str(value)))
     except InvalidOperation:
         return None
 
@@ -118,7 +137,17 @@ def validate(extracted: ExtractedInvoice, source_text: str) -> ValidationReport:
 
     if not extracted.lines:
         report.flag("lines", "no line items extracted")
+    amounts = [to_decimal(line.amount) for line in extracted.lines]
+    subtotal, tax, total = map(to_decimal, (extracted.subtotal, extracted.tax, extracted.total))
+    if None not in (subtotal, tax, total) and amounts and None not in amounts:
+        if abs(sum(amounts) - subtotal) >= CENT:
+            report.flag("totals", f"lines add up to {sum(amounts)}, subtotal says {subtotal}")
+        elif abs(subtotal + tax - total) >= CENT:
+            report.flag("totals", f"subtotal {subtotal} + tax {tax} != total {total}")
     for i, line in enumerate(extracted.lines):
+        if not re.fullmatch(r"\d{1,5}", line.po_item.strip()):
+            report.line_flags[i] = f"PO line '{line.po_item}' is not a line number"
+            continue
         qty, price, amount = map(to_decimal, (line.quantity, line.unit_price, line.amount))
         if None in (qty, price, amount):
             report.line_flags[i] = "quantity, price or amount is not a number"
