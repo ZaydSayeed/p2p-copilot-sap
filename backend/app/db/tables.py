@@ -18,13 +18,16 @@ from datetime import date, datetime
 from decimal import Decimal
 from enum import StrEnum
 
+from pgvector.sqlalchemy import Vector
 from sqlalchemy import (
     BigInteger,
+    Boolean,
     Date,
     DateTime,
     ForeignKey,
     ForeignKeyConstraint,
     Index,
+    Integer,
     Numeric,
     String,
     Text,
@@ -364,3 +367,47 @@ class EvaluationLabelRow(Base):
     supplier_invoice: Mapped[str] = mapped_column(String(10), primary_key=True)
     fiscal_year: Mapped[str] = mapped_column(String(4), primary_key=True)
     code: Mapped[str] = mapped_column(String(32), primary_key=True)
+
+
+# --------------------------------------------------------------------------- AI layer
+
+EMBEDDING_DIM = 768  # IBM granite-embedding:278m
+
+
+class PolicyChunkRow(Base):
+    """One section of the procurement policy, embedded for retrieval (RAG)."""
+
+    __tablename__ = "policy_chunks"
+    __table_args__ = {"comment": "Policy sections with embeddings (pgvector) for RAG"}
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
+    document: Mapped[str] = mapped_column(String(64))
+    section: Mapped[str] = mapped_column(String(16), index=True, comment="e.g. 3.2")
+    title: Mapped[str] = mapped_column(String(200))
+    text: Mapped[str] = mapped_column(Text)
+    embedding_model: Mapped[str] = mapped_column(String(64))
+    embedding: Mapped[list[float]] = mapped_column(Vector(EMBEDDING_DIM))
+
+
+class LLMCallRow(Base):
+    """Every model call, for governance: what was asked, which model and prompt version
+    answered, how long it took, what it cost in tokens, and whether its output passed
+    validation."""
+
+    __tablename__ = "llm_calls"
+    __table_args__ = {"comment": "Log of every LLM call (model, prompt version, tokens)"}
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
+    occurred_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), index=True
+    )
+    purpose: Mapped[str] = mapped_column(String(32), index=True)
+    model: Mapped[str] = mapped_column(String(64))
+    prompt_version: Mapped[str] = mapped_column(String(48))
+    entity_type: Mapped[str | None] = mapped_column(String(32))
+    entity_id: Mapped[str | None] = mapped_column(String(32), index=True)
+    latency_ms: Mapped[int] = mapped_column(Integer)
+    prompt_tokens: Mapped[int] = mapped_column(Integer)
+    completion_tokens: Mapped[int] = mapped_column(Integer)
+    valid: Mapped[bool] = mapped_column(Boolean)
+    output: Mapped[dict] = mapped_column(JSONB, default=dict)

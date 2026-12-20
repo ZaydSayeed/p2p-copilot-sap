@@ -1,8 +1,10 @@
 """FastAPI entry point."""
 
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 
 from app import __version__
+from app.api import routes_copilot, routes_dashboard, routes_invoices
 from app.config import get_settings
 
 app = FastAPI(
@@ -20,3 +22,15 @@ def health() -> dict[str, str]:
     """Liveness check used by Docker, ECS, and CI."""
     settings = get_settings()
     return {"status": "ok", "version": __version__, "llm_provider": settings.llm_provider}
+
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=get_settings().cors_origins,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+app.include_router(routes_invoices.router)
+app.include_router(routes_invoices.exceptions_router)
+app.include_router(routes_copilot.router)
+app.include_router(routes_dashboard.router)

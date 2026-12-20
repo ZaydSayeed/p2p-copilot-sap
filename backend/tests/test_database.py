@@ -5,50 +5,18 @@ Alembic migrations, so the migrations themselves are tested too.
 Skipped automatically when PostgreSQL is not reachable.
 """
 
-import os
 from decimal import Decimal
-from pathlib import Path
 
 import pytest
 from alembic import command
-from alembic.config import Config
-from sqlalchemy import create_engine, func, select, text
-from sqlalchemy.exc import DBAPIError, IntegrityError, OperationalError
+from sqlalchemy import func, select, text
+from sqlalchemy.exc import DBAPIError, IntegrityError
 
 from app.db.repository import load_dataset, save_dataset, save_invoice
 from app.db.session import make_session_factory
 from app.db.tables import AuditEventRow, MaterialDocumentItemRow, SupplierInvoiceRow
 from app.synthetic import SyntheticP2PGenerator
-
-SERVER_URL = os.environ.get("TEST_DATABASE_SERVER", "postgresql+psycopg://p2p:p2p@localhost:5432")
-TEST_DB = "p2p_test"
-BACKEND = Path(__file__).resolve().parents[1]
-
-
-def _alembic_config(url: str) -> Config:
-    cfg = Config(str(BACKEND / "alembic.ini"))
-    cfg.set_main_option("script_location", str(BACKEND / "migrations"))
-    cfg.set_main_option("sqlalchemy.url", url)
-    return cfg
-
-
-@pytest.fixture(scope="module")
-def engine():
-    admin = create_engine(f"{SERVER_URL}/postgres", isolation_level="AUTOCOMMIT")
-    try:
-        with admin.connect() as conn:
-            conn.execute(text(f"DROP DATABASE IF EXISTS {TEST_DB} WITH (FORCE)"))
-            conn.execute(text(f"CREATE DATABASE {TEST_DB}"))
-    except OperationalError:
-        pytest.skip("PostgreSQL is not reachable")
-    url = f"{SERVER_URL}/{TEST_DB}"
-    command.upgrade(_alembic_config(url), "head")
-    eng = create_engine(url)
-    yield eng
-    eng.dispose()
-    with admin.connect() as conn:
-        conn.execute(text(f"DROP DATABASE IF EXISTS {TEST_DB} WITH (FORCE)"))
-    admin.dispose()
+from tests.conftest import _alembic_config
 
 
 @pytest.fixture(scope="module")
