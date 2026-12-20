@@ -1,0 +1,28 @@
+"""Application settings, loaded from environment variables (see .env.example)."""
+
+from functools import lru_cache
+from typing import Literal
+
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(env_file=".env", extra="ignore")
+
+    database_url: str = "postgresql+psycopg://p2p:p2p@localhost:5432/p2p"
+
+    llm_provider: Literal["ollama", "watsonx"] = "ollama"
+    ollama_base_url: str = "http://localhost:11434"
+    llm_model: str = "granite3.3:8b"
+
+    watsonx_api_key: str = ""
+    watsonx_project_id: str = ""
+    watsonx_url: str = "https://us-south.ml.cloud.ibm.com"
+
+    sap_api_key: str = ""
+    sap_sandbox_base_url: str = "https://sandbox.api.sap.com/s4hanacloud"
+
+
+@lru_cache
+def get_settings() -> Settings:
+    return Settings()

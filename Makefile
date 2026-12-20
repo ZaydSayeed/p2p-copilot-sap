@@ -1,0 +1,27 @@
+.PHONY: install test lint fmt run up down pull-model
+
+LLM_MODEL ?= granite3.3:8b
+
+install:            ## Install backend dependencies
+	cd backend && uv sync
+
+test:               ## Run the backend test suite
+	cd backend && uv run pytest -q
+
+lint:               ## Lint and format-check the backend
+	cd backend && uv run ruff check . && uv run ruff format --check .
+
+fmt:                ## Auto-format the backend
+	cd backend && uv run ruff check --fix . && uv run ruff format .
+
+run:                ## Run the API locally with reload
+	cd backend && uv run uvicorn app.main:app --reload
+
+up:                 ## Start the local stack (Postgres + pgvector, Ollama, API)
+	docker compose up -d --build
+
+down:               ## Stop the local stack
+	docker compose down
+
+pull-model:         ## Download the Granite model into the local Ollama container
+	docker compose exec ollama ollama pull $(LLM_MODEL)
