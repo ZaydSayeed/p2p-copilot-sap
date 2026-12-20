@@ -1,0 +1,7 @@
+{
+  "name": "p2p-copilot-deck",
+  "private": true,
+  "description": "Builds docs/07-executive-deck.pptx",
+  "scripts": { "build": "node build.js" },
+  "dependencies": { "pptxgenjs": "^4.0.1" }
+}
