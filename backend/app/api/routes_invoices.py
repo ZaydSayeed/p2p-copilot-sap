@@ -12,6 +12,7 @@ from sqlalchemy.orm import Session, selectinload
 
 from app.ai.explainer import CLERK_RELEASE_LIMIT, ExceptionExplainer
 from app.api.deps import Role, User, current_user, get_llm, get_session, require
+from app.db.session import session_scope
 from app.db.tables import (
     AuditEventRow,
     ExceptionStatus,
@@ -316,7 +317,23 @@ def release(
 ):
     """Release the payment block (SAP MRBR)."""
     inv = _invoice(session, invoice, fiscal_year)
-    check_release_authority(inv, user)
+    try:
+        check_release_authority(inv, user)
+    except HTTPException as denied:
+        # Attempts beyond one's authority are evidence an auditor wants. The request's
+        # own transaction rolls back on the error, so record it in a separate one.
+        with session_scope(session.get_bind()) as audit_session:
+            audit_session.add(
+                AuditEventRow(
+                    actor=user.username,
+                    action="invoice.release_denied",
+                    entity_type="supplier_invoice",
+                    entity_id=f"{invoice}/{fiscal_year}",
+                    payload={"role": user.role.value, "reason": denied.detail},
+                    note=decision.note,
+                )
+            )
+        raise
     return _decide(session, inv, user, decision, InvoiceStatus.RELEASED, "invoice.released")
 
 

@@ -168,5 +168,26 @@ def test_kpis_and_scorecards(client):
     assert cards and cards[0]["clean_invoice_rate"] <= cards[-1]["clean_invoice_rate"]
 
 
+def test_denied_release_is_audited(client):
+    inv = find(client, "DUPLICATE_INVOICE")
+    key = f"{inv['supplier_invoice']}/{inv['fiscal_year']}"
+    r = client.post(
+        f"/api/invoices/{key}/release", json={"note": "Trying to clear the queue."}, headers=CLERK
+    )
+    assert r.status_code == 403
+    audit = client.get(
+        f"/api/audit?entity_id={key}&action=invoice.release_denied", headers=AUDITOR
+    ).json()
+    assert audit and audit[0]["actor"] == "alex.clerk" and "5.2" in audit[0]["payload"]["reason"]
+
+
+def test_ai_oversight_is_for_auditors_and_supervisors(client):
+    assert client.get("/api/governance/ai", headers=CLERK).status_code == 403
+    body = client.get("/api/governance/ai", headers=AUDITOR).json()
+    purposes = {row["purpose"] for row in body["by_purpose"]}
+    assert {"exception_explainer", "policy_qa", "nl_analytics"} & purposes
+    assert body["recent"] and "summary" in body["recent"][0]
+
+
 def test_unknown_role_is_refused(client):
     assert client.get("/api/kpis", headers={"X-Role": "admin"}).status_code == 403

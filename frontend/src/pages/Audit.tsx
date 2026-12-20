@@ -14,6 +14,8 @@ function describe(ev: AuditEvent): string {
     case 'invoice.released':
     case 'invoice.rejected':
       return `${ev.note ?? ''} (as ${String(p.role).replace('_', ' ')})`
+    case 'invoice.release_denied':
+      return `Release refused: ${p.reason}. Reason given: ${ev.note ?? ''}`
     case 'ai.recommendation':
       return `Recommended: ${ACTION_LABEL[p.recommended_action as string] ?? p.recommended_action}` +
         (p.ai_generated ? '' : ' (rule-based fallback)') + `, requested by ${p.requested_by}`
@@ -24,7 +26,7 @@ function describe(ev: AuditEvent): string {
   }
 }
 
-const ACTIONS = ['', 'invoice.blocked', 'invoice.released', 'invoice.rejected', 'ai.recommendation', 'matching.run']
+const ACTIONS = ['', 'invoice.blocked', 'invoice.released', 'invoice.rejected', 'invoice.release_denied', 'ai.recommendation', 'matching.run']
 
 export default function Audit() {
   const navigate = useNavigate()

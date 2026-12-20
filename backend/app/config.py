@@ -23,6 +23,13 @@ class Settings(BaseSettings):
 
     cors_origins: list[str] = ["http://localhost:5173"]
 
+    app_env: Literal["development", "production"] = "development"
+    auth_mode: Literal["demo", "cognito"] = "demo"
+    cognito_region: str = "us-east-1"
+    cognito_user_pool_id: str = ""
+    cognito_app_client_id: str = ""
+    cognito_domain: str = ""  # Hosted UI, e.g. p2p-copilot.auth.us-east-1.amazoncognito.com
+
     sap_api_key: str = ""
     sap_sandbox_base_url: str = "https://sandbox.api.sap.com/s4hanacloud"
 

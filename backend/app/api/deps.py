@@ -1,8 +1,7 @@
 """Request dependencies: database session, LLM client, and the current user.
 
-Until Cognito is wired in (governance phase), the user and role come from the X-User and
-X-Role headers. Role checks already run on the server, so swapping in verified JWT claims
-changes only ``current_user``.
+The user comes from a verified Cognito ID token (AUTH_MODE=cognito) or, for local
+development, from the X-User / X-Role headers (AUTH_MODE=demo). See app/api/auth.py.
 """
 
 from __future__ import annotations
@@ -14,6 +13,8 @@ from enum import StrEnum
 from fastapi import Depends, Header, HTTPException
 from sqlalchemy.orm import Session
 
+from app.api.auth import verify_cognito_token
+from app.config import get_settings
 from app.db.session import get_engine, make_session_factory
 from app.llm import LLMClient, get_llm_client
 
@@ -52,8 +53,15 @@ def get_llm() -> LLMClient:
 
 
 def current_user(
-    x_user: str = Header(default="demo.clerk"), x_role: str = Header(default=Role.AP_CLERK)
+    authorization: str | None = Header(default=None),
+    x_user: str = Header(default="demo.clerk"),
+    x_role: str = Header(default=Role.AP_CLERK),
 ) -> User:
+    if get_settings().auth_mode == "cognito":
+        if not authorization or not authorization.lower().startswith("bearer "):
+            raise HTTPException(401, "sign in required", headers={"WWW-Authenticate": "Bearer"})
+        username, role = verify_cognito_token(authorization.split(" ", 1)[1])
+        return User(username, Role(role))
     try:
         return User(x_user, Role(x_role))
     except ValueError as exc:

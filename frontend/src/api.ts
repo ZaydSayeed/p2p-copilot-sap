@@ -1,5 +1,6 @@
-// Thin API client. Until Cognito sign-in arrives, the user and role are sent as headers;
-// the server enforces every permission (release limits, masking) from them.
+// Thin API client. Signed in through Cognito, requests carry the ID token; in local demo
+// mode the chosen role is sent as headers instead. The server enforces every permission.
+import { idToken } from './auth'
 
 export type Role = 'ap_clerk' | 'ap_supervisor' | 'procurement_manager' | 'auditor'
 
@@ -25,14 +26,13 @@ export class ApiError extends Error {
 
 export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
   const who = currentRole()
+  const token = idToken()
+  const identity: Record<string, string> = token
+    ? { Authorization: `Bearer ${token}` }
+    : { 'X-User': who.user, 'X-Role': who.role }
   const res = await fetch(path, {
     ...init,
-    headers: {
-      'Content-Type': 'application/json',
-      'X-User': who.user,
-      'X-Role': who.role,
-      ...(init.headers ?? {}),
-    },
+    headers: { 'Content-Type': 'application/json', ...identity, ...(init.headers ?? {}) },
   })
   if (!res.ok) {
     let detail = res.statusText

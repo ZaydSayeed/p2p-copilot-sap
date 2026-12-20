@@ -11,6 +11,8 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 import { ROLES, currentRole } from './api'
+import { clientConfig, signOut, signedInUser } from './auth'
+import Governance from './pages/Governance'
 import Audit from './pages/Audit'
 import Copilot from './pages/Copilot'
 import InvoicePage from './pages/InvoicePage'
@@ -24,17 +26,25 @@ const NAV = [
   { path: '/copilot', text: 'Copilot', icon: 'discussion-2' },
   { path: '/suppliers', text: 'Supplier scorecards', icon: 'supplier' },
   { path: '/audit', text: 'Audit log', icon: 'history' },
+  { path: '/governance', text: 'AI governance', icon: 'shield', oversight: true },
 ]
+const ROLE_LABEL: Record<string, string> = Object.fromEntries(ROLES.map((r) => [r.role, r.label]))
 
 export default function App() {
   const navigate = useNavigate()
   const location = useLocation()
   const queryClient = useQueryClient()
-  const [role, setRole] = useState(currentRole())
+  const cognito = clientConfig()?.auth_mode === 'cognito'
+  const [demoRole, setRole] = useState(currentRole())
+  const user = signedInUser()
+  const role = cognito && user
+    ? { role: user.role, user: user.username, label: ROLE_LABEL[user.role] ?? user.role }
+    : demoRole
+  const nav = NAV.filter((n) => !n.oversight || ['auditor', 'ap_supervisor'].includes(role.role))
   const [menuOpen, setMenuOpen] = useState(false)
   const [opener, setOpener] = useState<HTMLElement | undefined>(undefined)
 
-  const active = NAV.slice().reverse().find((n) =>
+  const active = nav.slice().reverse().find((n) =>
     n.path === '/' ? location.pathname === '/' : location.pathname.startsWith(n.path),
   ) ?? (location.pathname.startsWith('/invoices') ? NAV[1] : NAV[0])
 
@@ -53,8 +63,13 @@ export default function App() {
         open={menuOpen}
         opener={opener}
         onClose={() => setMenuOpen(false)}
-        headerText="Switch role (demo sign-in)"
+        headerText={cognito ? role.user : 'Switch role (demo sign-in)'}
       >
+        {cognito ? (
+          <List onItemClick={() => signOut()}>
+            <ListItemStandard description={role.label} icon="log">Sign out</ListItemStandard>
+          </List>
+        ) : (
         <List
           onItemClick={(e) => {
             const picked = ROLES.find((r) => r.role === (e.detail.item as HTMLElement).dataset.role)
@@ -77,12 +92,13 @@ export default function App() {
             </ListItemStandard>
           ))}
         </List>
+        )}
       </ResponsivePopover>
       <div className="body">
         <SideNavigation
           onSelectionChange={(e) => navigate((e.detail.item as HTMLElement).dataset.path ?? '/')}
         >
-          {NAV.map((n) => (
+          {nav.map((n) => (
             <SideNavigationItem
               key={n.path}
               text={n.text}
@@ -100,6 +116,7 @@ export default function App() {
             <Route path="/copilot" element={<Copilot />} />
             <Route path="/suppliers" element={<Suppliers />} />
             <Route path="/audit" element={<Audit />} />
+            <Route path="/governance" element={<Governance />} />
           </Routes>
         </main>
       </div>
