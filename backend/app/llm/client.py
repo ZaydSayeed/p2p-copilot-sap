@@ -136,6 +136,31 @@ class WatsonxClient:
             self._token_expires = time.time() + int(body.get("expires_in", 3600))
         return {"Authorization": f"Bearer {self._token}"}
 
+    RETRY_STATUSES = frozenset({429, 503})
+    MAX_ATTEMPTS = 5
+
+    def _post(self, path: str, body: dict) -> httpx.Response:
+        """POST with retries on rate limiting (429) and brief unavailability (503).
+
+        watsonx.ai enforces a per-second request limit (low on the Lite plan); a burst of
+        calls is slowed down rather than failed. Honors Retry-After, else backs off
+        exponentially (1, 2, 4, 8 s).
+        """
+        for attempt in range(self.MAX_ATTEMPTS):
+            r = self._http.post(
+                path, params={"version": self.API_VERSION}, json=body, headers=self._auth()
+            )
+            if r.status_code not in self.RETRY_STATUSES or attempt == self.MAX_ATTEMPTS - 1:
+                break
+            retry_after = r.headers.get("Retry-After", "")
+            self._sleep(float(retry_after) if retry_after.isdigit() else 2.0**attempt)
+        r.raise_for_status()
+        return r
+
+    @staticmethod
+    def _sleep(seconds: float) -> None:
+        time.sleep(seconds)
+
     def chat(self, system: str, user: str, json_schema: dict | None = None) -> LLMResponse:
         if json_schema is not None:
             system += (
@@ -152,13 +177,7 @@ class WatsonxClient:
         if json_schema is not None:
             body["response_format"] = {"type": "json_object"}
         started = time.perf_counter()
-        r = self._http.post(
-            "/ml/v1/text/chat",
-            params={"version": self.API_VERSION},
-            json=body,
-            headers=self._auth(),
-        )
-        r.raise_for_status()
+        r = self._post("/ml/v1/text/chat", body)
         data = r.json()
         usage = data.get("usage", {})
         return LLMResponse(
@@ -170,13 +189,10 @@ class WatsonxClient:
         )
 
     def embed(self, texts: list[str]) -> list[list[float]]:
-        r = self._http.post(
+        r = self._post(
             "/ml/v1/text/embeddings",
-            params={"version": self.API_VERSION},
-            json={"inputs": texts, "model_id": self.embedding_model, "project_id": self.project_id},
-            headers=self._auth(),
+            {"inputs": texts, "model_id": self.embedding_model, "project_id": self.project_id},
         )
-        r.raise_for_status()
         return [row["embedding"] for row in r.json()["results"]]
 
 

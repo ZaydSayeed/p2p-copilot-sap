@@ -20,7 +20,7 @@ class Settings(BaseSettings):
     watsonx_api_key: str = ""
     watsonx_project_id: str = ""
     watsonx_url: str = "https://us-south.ml.cloud.ibm.com"
-    watsonx_model: str = "ibm/granite-3-3-8b-instruct"
+    watsonx_model: str = "ibm/granite-4-h-small"
     watsonx_embedding_model: str = "ibm/granite-embedding-278m-multilingual"
 
     cors_origins: list[str] = ["http://localhost:5173"]

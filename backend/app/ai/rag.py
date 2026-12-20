@@ -19,7 +19,7 @@ from app.ai.governance import log_llm_call
 from app.ai.policy import Retrieved, retrieve, section_number
 from app.llm import LLMClient
 
-PROMPT_VERSION = "policy-qa-v2"
+PROMPT_VERSION = "policy-qa-v3"
 MIN_SIMILARITY = 0.60
 TOP_K = 4
 
@@ -47,9 +47,11 @@ Question: {question}"""
 
 
 class _Output(BaseModel):
-    answerable: bool
+    # v3: the verdict comes last. With it first, Granite 4 committed to "not answerable"
+    # before reading the sections and declined 6 of 22 answerable questions.
     answer: str
     citations: list[str] = Field(description="Section numbers relied on, e.g. ['3.2']")
+    answerable: bool
 
 
 @dataclass

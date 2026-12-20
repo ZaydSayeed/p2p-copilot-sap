@@ -41,7 +41,7 @@ def test_watsonx_exchanges_api_key_once_and_calls_chat_and_embeddings():
         body = json.loads(request.content)
         assert body["project_id"] == "proj"
         if request.url.path == "/ml/v1/text/chat":
-            assert body["model_id"] == "ibm/granite-3-3-8b-instruct"
+            assert body["model_id"] == "ibm/granite-4-h-small"
             assert body["response_format"] == {"type": "json_object"}
             assert "JSON schema" in body["messages"][0]["content"]
             return httpx.Response(
@@ -91,3 +91,40 @@ def test_emf_metrics_line(capsys, monkeypatch):
     assert record["_aws"]["CloudWatchMetrics"][0]["Namespace"] == "P2PCopilot"
     assert record["Purpose"] == "policy_qa" and record["LLMLatency"] == 1234
     assert record["LLMValidOutput"] == 1
+
+
+def test_watsonx_retries_rate_limits_then_gives_up(monkeypatch):
+    """The Lite plan's per-second limit returns 429; a burst is slowed, not failed."""
+    replies = iter([429, 503, 200])
+    waits: list[float] = []
+    monkeypatch.setattr(WatsonxClient, "_sleep", staticmethod(waits.append))
+
+    def handler(request: httpx.Request):
+        if request.url.host == "iam.cloud.ibm.com":
+            return httpx.Response(200, json={"access_token": "tok", "expires_in": 3600})
+        status = next(replies)
+        if status != 200:
+            return httpx.Response(status, headers={"Retry-After": "3"} if status == 429 else {})
+        return httpx.Response(200, json={"choices": [{"message": {"content": "hi"}}]})
+
+    c = WatsonxClient(
+        api_key="k", project_id="p", url="https://wx", transport=httpx.MockTransport(handler)
+    )
+    assert c.chat("s", "u").content == "hi"
+    assert waits == [3.0, 2.0]  # Retry-After honored, then exponential backoff
+
+    always = WatsonxClient(
+        api_key="k",
+        project_id="p",
+        url="https://wx",
+        transport=httpx.MockTransport(
+            lambda r: (
+                httpx.Response(200, json={"access_token": "t", "expires_in": 3600})
+                if r.url.host == "iam.cloud.ibm.com"
+                else httpx.Response(429)
+            )
+        ),
+    )
+    with pytest.raises(httpx.HTTPStatusError):
+        always.chat("s", "u")
+    assert len(waits) == 2 + WatsonxClient.MAX_ATTEMPTS - 1
