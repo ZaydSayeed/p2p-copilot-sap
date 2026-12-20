@@ -1,4 +1,4 @@
-.PHONY: install test lint fmt run up down pull-model migrate seed
+.PHONY: install test lint fmt run up down pull-model migrate seed match eval
 
 LLM_MODEL ?= granite3.3:8b
 
@@ -31,3 +31,9 @@ migrate:            ## Apply database migrations
 
 seed:               ## Load 500 synthetic SAP P2P invoices (clears business data first)
 	cd backend && uv run python -m app.db.seed --invoices 500 --reset
+
+match:              ## Run the matching engine over the database
+	cd backend && uv run python -m app.matching
+
+eval:               ## Score the matching engine vs ground truth and vs standard SAP
+	cd backend && uv run python -m app.evaluation.matching --invoices 2000 --baseline

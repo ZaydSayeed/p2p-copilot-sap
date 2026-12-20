@@ -148,6 +148,47 @@ def test_pgvector_extension_installed(engine):
         assert conn.scalar(text("SELECT count(*) FROM pg_extension WHERE extname = 'vector'")) == 1
 
 
+def test_matching_run_persists_blocks_and_respects_human_decisions(engine, loaded):
+    from app.db.tables import InvoiceExceptionRow, InvoiceStatus
+    from app.matching.service import run_matching
+
+    factory = make_session_factory(engine)
+    with factory() as session:
+        summary = run_matching(session)
+        session.commit()
+    defective = sum(1 for codes in loaded.labels.values() if codes)
+    assert summary.blocked >= defective  # plus the ghost-line invoice added above
+    assert summary.posted + summary.blocked == summary.invoices
+
+    with factory() as session:
+        blocked = session.scalars(
+            select(SupplierInvoiceRow).where(SupplierInvoiceRow.status == "blocked")
+        ).all()
+        assert all(r.payment_block in {"R", "A"} for r in blocked)
+        # A person releases one blocked invoice; a re-run must not overturn that.
+        decided = blocked[0]
+        decided.status = InvoiceStatus.RELEASED.value
+        n_exc = len(decided.exceptions)
+        session.commit()
+        key = (decided.supplier_invoice, decided.fiscal_year)
+
+    with factory() as session:
+        again = run_matching(session)
+        session.commit()
+        row = session.get(SupplierInvoiceRow, key)
+        assert row.status == "released"
+        assert len(row.exceptions) == n_exc
+        assert again.skipped_decided == 1
+        total = session.scalar(select(func.count()).select_from(InvoiceExceptionRow))
+        events = session.scalar(
+            select(func.count())
+            .select_from(AuditEventRow)
+            .where(AuditEventRow.action == "matching.run")
+        )
+    assert total == sum(again.by_code.values()) + n_exc  # re-run replaced, not duplicated
+    assert events == 2
+
+
 def test_migrations_downgrade_and_upgrade_cleanly(engine):
     url = engine.url.render_as_string(hide_password=False)
     engine.dispose()

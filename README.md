@@ -51,6 +51,22 @@ Invoice PDFs ─> Docling + IBM Granite extraction ─┘           │
 | Cloud | AWS ECS Fargate, RDS, S3, CloudFront, Cognito, Secrets Manager, CloudWatch |
 | DevOps | Docker, Terraform, GitHub Actions |
 
+## Results so far
+
+Measured on 2,000 synthetic invoices with planted, labeled exceptions ([full report](docs/evaluation/matching.md)). The baseline reproduces out-of-the-box SAP MIRO.
+
+| Defective invoices | Standard SAP MIRO | P2P Copilot |
+|---|---:|---:|
+| Blocked before payment (any reason) | 64% | **100%** |
+| Blocked for the right reason | 55% | **100%** |
+| Clean invoices wrongly blocked | 0% | **0%** |
+
+What standard MIRO lets through: purchase orders raised above the contract price, duplicates with a reformatted reference number, changed supplier bank details, invoices without a tax ID, and invoices dated before their PO.
+
+On **real SAP S/4HANA sandbox data**, the engine flags invoice 5100000002 as a duplicate of 5100000001 and a $20.00 price variance on invoice 5100000003.
+
+> The copilot's 100% here checks that the rules are implemented consistently; the generator and engine share the same business rules. Phase 3 tests accuracy harder, with invoices read from PDFs by the AI extraction pipeline.
+
 ## Consulting deliverables
 
 Everything a client engagement would produce lives in [`docs/`](docs/):
@@ -68,15 +84,19 @@ Everything a client engagement would produce lives in [`docs/`](docs/):
 make install   # backend dependencies (uv)
 make test      # run the test suite
 make up        # Postgres + pgvector, Ollama (Granite), and the API via Docker Compose
+make migrate   # create the SAP-shaped schema
+make seed      # load 500 synthetic invoices with planted exceptions
+make match     # run the matching engine: post or block each invoice
+make eval      # score the engine vs ground truth and vs standard SAP
 ```
 
 ## Project status
 
 | Phase | Status |
 |---|---|
-| 0. Kickoff + discovery | in progress |
-| 1. Data foundation (SAP schema, synthetic data, SAP API adapter) | planned |
-| 2. Matching engine (SAP tolerance keys) | planned |
+| 0. Kickoff + discovery | done |
+| 1. Data foundation (SAP schema, synthetic data, SAP API adapter) | done |
+| 2. Matching engine (SAP tolerance keys) | done |
 | 3. Invoice extraction (Docling + Granite) | planned |
 | 4. AI layer (explainer, policy RAG, NL analytics) | planned |
 | 5. Frontend (Fiori design) | planned |
