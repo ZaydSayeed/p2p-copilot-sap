@@ -26,7 +26,14 @@ class Settings(BaseSettings):
     cors_origins: list[str] = ["http://localhost:5173"]
 
     app_env: Literal["development", "production"] = "development"
-    metrics_emf: bool = False  # print CloudWatch Embedded Metric Format lines
+    metrics_emf: bool = False
+    # Policy embeddings: the app database (pgvector) or SAP HANA Cloud's vector engine
+    vector_backend: Literal["pgvector", "hana"] = "pgvector"
+    hana_host: str = ""  # e.g. <instance-id>.hana.prod-us10.hanacloud.ondemand.com
+    hana_port: int = 443
+    hana_user: str = ""
+    hana_password: str = ""
+    hana_schema: str = ""  # print CloudWatch Embedded Metric Format lines
     auth_mode: Literal["demo", "cognito"] = "demo"
     cognito_region: str = "us-east-1"
     cognito_user_pool_id: str = ""

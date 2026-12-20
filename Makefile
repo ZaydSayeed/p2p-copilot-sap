@@ -1,4 +1,4 @@
-.PHONY: install test lint fmt run web up down migrate seed match eval eval-extraction index-policy eval-ai pull-models
+.PHONY: install test lint fmt run web up down migrate seed match eval eval-extraction index-policy index-policy-hana eval-ai pull-models
 
 LLM_MODEL ?= granite3.3:8b
 
@@ -43,6 +43,9 @@ eval-extraction:    ## Score Docling + Granite invoice extraction end to end (ne
 
 index-policy:       ## Embed the procurement policy into pgvector (needs Ollama)
 	cd backend && uv run python -m app.ai.policy
+
+index-policy-hana:  ## Embed the policy into SAP HANA Cloud's vector engine (needs HANA_* in .env)
+	cd backend && VECTOR_BACKEND=hana uv run --extra hana python -m app.ai.policy
 
 eval-ai:            ## Score policy Q&A, NL analytics and the explainer on golden sets
 	cd backend && uv run python -m app.evaluation.ai_layer

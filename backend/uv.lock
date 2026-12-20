@@ -754,6 +754,21 @@ wheels = [
 ]
 
 [[package]]
+name = "hdbcli"
+version = "2.31.22"
+source = { registry = "https://pypi.org/simple" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/81/ec/bc642bf47c423dbd776d488a90666c4572bc90a73476ddcb9b9c4e80d1e5/hdbcli-2.31.22-cp310-abi3-macosx_13_0_arm64.whl", hash = "sha256:aec084a497c73693bf2961ca225c549089e636a9055abb145061e4779aa6a23a", size = 5277191, upload-time = "2026-12-15T15:25:19.978Z" },
+    { url = "https://files.pythonhosted.org/packages/9a/5d/de878e4e206d898fcc476e24b13cc27db03ac4828d62f3a347687c8b2aa5/hdbcli-2.31.22-cp310-abi3-macosx_13_0_x86_64.whl", hash = "sha256:322354b0b3ec96eca3cd5219b6d9eeba5333c62da15c7842b4b3edda201e190f", size = 5779084, upload-time = "2026-12-15T15:25:22.708Z" },
+    { url = "https://files.pythonhosted.org/packages/4e/6f/3bf12b879d8d076d8d9bbf0ac9c8b2d997af20032e626d5a8866e510cb29/hdbcli-2.31.22-cp310-abi3-manylinux2014_aarch64.whl", hash = "sha256:ee6ec281823a398bd93990aeeb06f1c2bd66175b5dc5ae379f7aeb1870989d46", size = 5611475, upload-time = "2026-12-15T15:25:24.462Z" },
+    { url = "https://files.pythonhosted.org/packages/86/22/097cf7ed432bcbff9ca9186edcf3f611825a763d0b57bcc66d3b710333b7/hdbcli-2.31.22-cp310-abi3-manylinux2014_ppc64le.whl", hash = "sha256:fc69a28242398cb9ad512373d20eb4f2d7ffb1aa0a928c1eacaba2b712c21058", size = 6211658, upload-time = "2026-12-15T15:25:26.238Z" },
+    { url = "https://files.pythonhosted.org/packages/67/ed/d48221acb52d7d34450e7b77864ffa93d03dead677603ea7a8c59c4968b5/hdbcli-2.31.22-cp310-abi3-manylinux2014_x86_64.whl", hash = "sha256:6a789b36a77198cdcffc9f4d6e8d5eb91548712e392e690f5881c0f043c78b7e", size = 5942757, upload-time = "2026-12-15T15:25:27.939Z" },
+    { url = "https://files.pythonhosted.org/packages/2a/69/65697d6f6c550eda4530da41b809da0508da5561e7d0080a1cbb8aca6d72/hdbcli-2.31.22-cp310-abi3-musllinux_1_2_x86_64.whl", hash = "sha256:bb2d725513bd982663ea2ee9735100168143ff70f4ed4106de2009bf6b5eb82f", size = 6073771, upload-time = "2026-12-15T15:25:29.461Z" },
+    { url = "https://files.pythonhosted.org/packages/0f/7b/b97e1d1b19b19d0b303d34984f7e6a846f1e6c62f1e90762d2033d506caa/hdbcli-2.31.22-cp310-abi3-win32.whl", hash = "sha256:2881835ea76fb9c416dc4cf4384b4fcd40c9bd631ba14a3692f48bbda87daa6b", size = 3482633, upload-time = "2026-12-15T15:25:31.278Z" },
+    { url = "https://files.pythonhosted.org/packages/5e/3c/940e022f6b7e8dcd01dcfeb0c019e382769ebac7acd19e4aa1121f4a2a8f/hdbcli-2.31.22-cp310-abi3-win_amd64.whl", hash = "sha256:d6b4612865d63b444dc37f9c2c48b8179132e0de2dc351024aec36882681b925", size = 3843043, upload-time = "2026-12-15T15:25:32.692Z" },
+]
+
+[[package]]
 name = "hf-xet"
 version = "1.8.2"
 source = { registry = "https://pypi.org/simple" }
@@ -1757,6 +1772,9 @@ extraction = [
     { name = "docling" },
     { name = "ocrmac", marker = "sys_platform == 'darwin'" },
 ]
+hana = [
+    { name = "hdbcli" },
+]
 
 [package.dev-dependencies]
 dev = [
@@ -1771,6 +1789,7 @@ requires-dist = [
     { name = "alembic", specifier = ">=1.13" },
     { name = "docling", marker = "extra == 'extraction'", specifier = ">=2.159.1" },
     { name = "fastapi", specifier = ">=0.115" },
+    { name = "hdbcli", marker = "extra == 'hana'", specifier = ">=2.31.22" },
     { name = "httpx", specifier = ">=0.29.0" },
     { name = "ocrmac", marker = "sys_platform == 'darwin' and extra == 'extraction'", specifier = ">=1.0.1" },
     { name = "pgvector", specifier = ">=0.5.1" },
@@ -1785,7 +1804,7 @@ requires-dist = [
     { name = "sqlglot", specifier = ">=30.41.0" },
     { name = "uvicorn", extras = ["standard"], specifier = ">=0.30" },
 ]
-provides-extras = ["extraction"]
+provides-extras = ["extraction", "hana"]
 
 [package.metadata.requires-dev]
 dev = [

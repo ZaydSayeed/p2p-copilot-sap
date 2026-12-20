@@ -25,6 +25,9 @@ extraction = [
     "docling>=2.159.1",
     "ocrmac>=1.0.1 ; sys_platform == 'darwin'",
 ]
+hana = [
+    "hdbcli>=2.31.22",
+]
 
 [dependency-groups]
 dev = [
