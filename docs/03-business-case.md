@@ -14,7 +14,7 @@ That last result is the most useful thing in the model. It says what discovery h
 | Annual benefit, total | $309K | $879K | $1.83M |
 | One-time cost | $260K | $210K | $175K |
 | Running cost per year | $62K | $49K | $41K |
-| of which IBM watsonx.ai model usage | $32 | $32 | $32 |
+| of which IBM watsonx.ai model usage | $20 | $20 | $20 |
 | 3-year NPV at 10%, total | $165K | $1.53M | $3.87M |
 | 3-year NPV, excluding contract leakage | **($240K)** | $434K | $1.82M |
 | Payback, total | 34 months | 5 months | 2 months |
@@ -39,7 +39,7 @@ Ridgeline posts about **108,000 PO invoices a year**, and about **21,600** of th
 
 - **One-time: $210K** (base). A 12–16 week build with three to four people, plus $30K for training and change management.
 - **Running: $49K a year** (base). AWS hosting at about $1,100 a month in production, and support at 20% of the build cost.
-- **The AI itself costs almost nothing.** Reading every invoice (about 1,100 tokens, measured) and explaining every exception (about 1,800) comes to about 158 million tokens a year. At $0.20 per million tokens for Granite 3.3 8B on watsonx.ai, that is **about $32 a year.** Model cost is not a reason to hesitate; accuracy and controls are.
+- **The AI itself costs almost nothing.** Reading every invoice (about 1,100 tokens, measured) and explaining every exception (about 1,800) comes to about 158 million tokens a year. At about $0.13 per million tokens for Granite 4 H Small on watsonx.ai ($0.06 input, $0.27 output, blended at the measured split), that is **about $20 a year.** Model cost is not a reason to hesitate; accuracy and controls are.
 
 ## What would change the answer
 
@@ -57,7 +57,7 @@ Ridgeline posts about **108,000 PO invoices a year**, and about **21,600** of th
 | Exception rate 22% average, 9% best-in-class; invoice cost $2.78 best-in-class vs $10.89–12.88 others; cycle time 3.1 vs ~9–11 days | Ardent Partners, *AP Metrics That Matter in 2025* and *State of ePayables 2025*, as reported by [Corpay](https://www.corpay.com/resources/blog/ap-team-productivity-benchmarks), [Tipalti](https://tipalti.com/resources/learn/cost-per-invoice/), [WEX](https://www.wexinc.com/resources/blog/what-does-it-cost-to-process-an-invoice-ap-benchmarks-every-finance-team-should-know/) and [Ardent's Payables Place](https://payablesplace.ardentpartners.com/2026/01/state-of-epayables-part-nine-ap-benchmarks-and-best-in-class-performance/) |
 | Duplicate or erroneous payments: 0.8% top performers, 1.5% median, 2.0% bottom (share of payments) | [APQC Open Standards Benchmarking](https://www.apqc.org/resource-library/resource-listing/percentage-duplicate-disbursements-processed); [CFO.com Metric of the Month](https://www.cfo.com/news/metric-of-the-month-detect-and-prevent-duplicate-or-erroneous-payments/) |
 | AP clerk median pay $49,210 / $23.66 an hour (2024) | [US BLS Occupational Outlook Handbook](https://www.bls.gov/ooh/office-and-administrative-support/bookkeeping-accounting-and-auditing-clerks.htm) |
-| Granite 3.3 8B: $0.0002 per 1,000 tokens on watsonx.ai | [IBM watsonx.ai pricing](https://www.ibm.com/watsonx/pricing); confirm before budgeting |
+| Granite 4 H Small: $0.0636 input / $0.265 output per million tokens on watsonx.ai | [IBM watsonx.ai pricing](https://www.ibm.com/watsonx/pricing); confirm before budgeting |
 | Tokens per invoice: 721 prompt + 381 completion | Measured in this project's extraction evaluation |
 
 The benchmark figures above were taken from summaries of the original reports, which are partly paywalled. Before using them with a client, check each one against the source report.

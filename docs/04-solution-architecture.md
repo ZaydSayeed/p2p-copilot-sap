@@ -79,5 +79,5 @@ Some clients prefer AI workloads on SAP's own platform. The same container runs 
 
 1. **Rules decide, the model explains.** A tolerance check is arithmetic. Arithmetic in a model is a liability, and an auditor cannot sign off on it. The model's job is reading documents and writing explanations, where it saves time and a person checks the output.
 2. **Validate outputs, don't trust confidence.** Language models are confidently wrong. Each extracted value must appear in the document text, and each line must add up. In the pilot this turned silent extraction errors into caught ones (see the [extraction evaluation](evaluation/extraction.md)).
-3. **Small open model.** Granite 3.3 8B runs on a laptop for development and costs about $32 a year for this workload on watsonx.ai. A bigger model would not change the architecture, because the guards are what make it safe.
+3. **Small open model.** Granite runs on a laptop for development (3.3 8B) and costs about $20 a year on watsonx.ai (4 H Small) for this workload on watsonx.ai. A bigger model would not change the architecture, because the guards are what make it safe.
 4. **pgvector first, HANA as an option.** One database is simpler to run. The vector store sits behind an interface, so a client standardized on BTP can switch it to HANA without code changes.

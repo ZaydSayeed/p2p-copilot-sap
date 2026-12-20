@@ -109,7 +109,7 @@ stat(s, "($240K)", "Conservative case without contract leakage: it does not pay 
 card(s, M, 4.45, W - 2 * M, 2.2);
 s.addText([
   { text: "What we know: ", options: { bold: true } },
-  { text: "the copilot blocks every planted defect that standard MIRO misses, and the AI costs about $32 a year to run.", options: { breakLine: true } },
+  { text: "the copilot blocks every planted defect that standard MIRO misses, and the AI costs about $20 a year to run.", options: { breakLine: true } },
   { text: "What we must measure first: ", options: { bold: true } },
   { text: "how often Ridgeline is billed above contract price, and how many erroneous payments get through today.", options: { breakLine: true } },
   { text: "The ask: ", options: { bold: true } },
@@ -254,7 +254,7 @@ s.addText([
   { text: "Run the matching engine over a year of posted invoices and count the off-contract lines.", options: { breakLine: true } },
   { text: " ", options: { breakLine: true } },
   { text: "The AI is not the cost.", options: { bold: true, breakLine: true } },
-  { text: "Granite on watsonx.ai: about $32 a year for this volume.", options: {} },
+  { text: "Granite on watsonx.ai: about $20 a year for this volume.", options: {} },
 ], { x: 9.3, y: 1.95, w: W - M - 9.6, h: 4.3, fontSize: 15, color: C.text1, margin: 0, valign: "top", isTextBox: true, objectName: id("value-notes") });
 s.addNotes("Benchmarks behind the medium lines: APQC puts duplicate or erroneous payments at 0.8% of payments for top performers and 1.5% at the median. We claim only 20 to 40% of the gap our evaluation measured, because real errors are messier than planted ones. All inputs are on the Assumptions sheet of docs/03-roi-model.xlsx.");
 
@@ -269,7 +269,7 @@ s.addTable([
   [{ text: "Annual benefit, excluding contract leakage" }, cell("$93K"), cell("$361K"), cell("$927K")],
   [{ text: "Annual benefit, total" }, cell("$309K"), cell("$879K"), cell("$1.83M")],
   [{ text: "One-time cost" }, cell("$260K"), cell("$210K"), cell("$175K")],
-  [{ text: "Running cost a year (AI: $32)" }, cell("$62K"), cell("$49K"), cell("$41K")],
+  [{ text: "Running cost a year (AI: $20)" }, cell("$62K"), cell("$49K"), cell("$41K")],
   [{ text: "3-year NPV, total", options: { bold: true } }, cell("$165K", { bold: true }), cell("$1.53M", { bold: true }), cell("$3.87M", { bold: true })],
   [{ text: "3-year NPV, excluding leakage", options: { bold: true } }, cell("($240K)", red), cell("$434K", { bold: true }), cell("$1.82M", { bold: true })],
   [{ text: "Payback, total" }, cell("34 months"), cell("5 months"), cell("2 months")],

@@ -290,12 +290,13 @@ ASSUMPTIONS = [
     ),
     (
         "tok_price",
-        "IBM watsonx.ai price, Granite 3.3 8B",
+        "IBM watsonx.ai price, Granite 4 H Small (blended)",
         "$ per million tokens",
-        (0.20, 0.20, 0.20),
+        (0.13, 0.13, 0.13),
         USD2,
-        "IBM watsonx.ai developer model table: $0.0002 per resource unit (1,000 tokens), input "
-        "and output. Confirm on ibm.com/watsonx/pricing before budgeting.",
+        "IBM watsonx.ai list price: $0.0636 per million input and $0.265 per million output "
+        "tokens, blended at the measured 65% input / 35% output split. Granite 3.3 8B ($0.20 "
+        "flat) is withdrawn on watsonx.ai. Confirm on ibm.com/watsonx/pricing before budgeting.",
         False,
     ),
     (

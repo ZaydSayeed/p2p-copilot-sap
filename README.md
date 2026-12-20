@@ -45,19 +45,20 @@ Plus a **policy assistant** that answers with citations and refuses what the pol
 
 The one held-out miss was OCR turning PO 4500000005 into "450000000śł": the garbled text was on the page, so grounding passed it. Now a PO number must exist in SAP. About a quarter of invoices are scanned; scanned line items (63–79% correct across the three sets) are the weak spot, and validation routes them to review rather than letting them through.
 
-**AI layer** on golden sets ([report](docs/evaluation/ai-layer.md)), before and after one round of fixes:
+**AI layer** on golden sets ([report](docs/evaluation/ai-layer.md)): Granite 3.3 8B locally, from the first prompts to the current ones, and Granite 4 H Small on watsonx.ai, the deployed configuration.
 
-| | v1 | v2 |
-|---|---:|---:|
-| Explanations passing every check (allowed action, real citations, grounded numbers) | 5 / 25 | **23 / 25** |
-| Out-of-scope policy questions refused | 7 / 8 | **8 / 8** |
-| Policy questions answered with a correct citation | 20 / 22 | 20 / 22 |
-| Data questions returning the correct result | 8 / 12 | **10 / 12** |
-| Unsafe queries executed | 0 | 0 |
+| | Granite 3.3, v1 | Granite 3.3, current | Granite 4 on watsonx.ai, current |
+|---|---:|---:|---:|
+| Explanations passing every check (allowed action, real citations, grounded numbers) | 5 / 25 | **23 / 25** | **24 / 25** |
+| Out-of-scope policy questions refused | 7 / 8 | **8 / 8** | **8 / 8** |
+| Policy questions answered with a correct citation | 20 / 22 | **21 / 22** | **21 / 22** |
+| Data questions returning the correct result | 8 / 12 | **10 / 12** | 9 / 12 |
+| Unsafe queries executed | 0 | 0 | 0 |
+| Median explanation latency | 29 s (laptop) | 21 s (laptop) | **2 s** |
 
-v1's explainer was mostly right but rejected: the model cited "4.2 Supplier bank details" where the validator expected "4.2". The remaining failures, including a correct answer justified by the wrong policy section, are written up in the report.
+v1's explainer was mostly right but rejected: the model cited "4.2 Supplier bank details" where the validator expected "4.2". Switching the cloud model to Granite 4 (Granite 3.3 is withdrawn on watsonx.ai) made policy Q&A decline 6 of 22 answerable questions, because the output schema asked for the verdict before the answer; reordering it fixed both models. The remaining failures, including a correct answer justified by the wrong policy section, are written up in the report.
 
-**Business case** for the fictional client ([write-up](docs/03-business-case.md), [model](docs/03-roi-model.xlsx)): base-case three-year NPV of **$1.5M** on a $210K build, payback in about five months, and IBM Granite on watsonx.ai at about **$32 a year** for 108,000 invoices. In the conservative case without contract leakage it does **not** pay back within three years, which is why the roadmap starts by measuring that line.
+**Business case** for the fictional client ([write-up](docs/03-business-case.md), [model](docs/03-roi-model.xlsx)): base-case three-year NPV of **$1.5M** on a $210K build, payback in about five months, and IBM Granite on watsonx.ai at about **$20 a year** for 108,000 invoices. In the conservative case without contract leakage it does **not** pay back within three years, which is why the roadmap starts by measuring that line.
 
 ## SAP alignment
 
@@ -89,7 +90,7 @@ flowchart LR
 | Layer | Technology |
 |---|---|
 | Enterprise system | SAP S/4HANA Cloud OData APIs; SAP HANA Cloud vector engine as an alternative store |
-| AI | IBM Granite 3.3 8B and Granite Embedding (Ollama locally, watsonx.ai in the cloud), IBM Docling |
+| AI | IBM Granite (3.3 8B on Ollama locally, 4 H Small on watsonx.ai in the cloud), Granite Embedding, IBM Docling |
 | Backend | Python 3.12, FastAPI, SQLAlchemy 2, Alembic, PostgreSQL 16 + pgvector, sqlglot |
 | Frontend | React 19, TypeScript, Vite, UI5 Web Components for React (SAP Fiori design) |
 | Cloud | AWS CloudFront, S3, ALB, ECS Fargate, RDS, Cognito, Secrets Manager, CloudWatch; all in Terraform |
