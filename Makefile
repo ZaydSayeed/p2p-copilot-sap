@@ -1,4 +1,4 @@
-.PHONY: install test lint fmt run up down pull-model
+.PHONY: install test lint fmt run up down pull-model migrate seed
 
 LLM_MODEL ?= granite3.3:8b
 
@@ -25,3 +25,9 @@ down:               ## Stop the local stack
 
 pull-model:         ## Download the Granite model into the local Ollama container
 	docker compose exec ollama ollama pull $(LLM_MODEL)
+
+migrate:            ## Apply database migrations
+	cd backend && uv run alembic upgrade head
+
+seed:               ## Load 500 synthetic SAP P2P invoices (clears business data first)
+	cd backend && uv run python -m app.db.seed --invoices 500 --reset
