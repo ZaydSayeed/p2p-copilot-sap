@@ -23,7 +23,7 @@ import re
 from collections.abc import Iterable
 from dataclasses import dataclass, field
 from datetime import date
-from decimal import Decimal
+from decimal import ROUND_HALF_UP, Decimal
 
 from app.domain.exceptions import ExceptionCode as E
 from app.domain.models import (
@@ -328,7 +328,7 @@ class MatchingEngine:
                     message=(
                         f"Line {item_no} bills {line.supplier_invoice_item_amount} for {qty} "
                         f"{po_item.purchase_order_quantity_unit} (unit price "
-                        f"{line.unit_price.quantize(CENT)}) against PO price "
+                        f"{line.unit_price.quantize(CENT, ROUND_HALF_UP)}) against PO price "
                         f"{po_price.quantize(CENT)}: "
                         f"{over} ({over_pct.quantize(Decimal('0.1'))}%) over, beyond tolerance "
                         f"PP ({self.tol.price_upper_pct}% / {self.tol.price_upper_abs})."

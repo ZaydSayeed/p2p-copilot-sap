@@ -45,6 +45,7 @@ The metric that matters most is **silent errors**: a wrong value that passes eve
 - **English only.** OCR and prompts assume English invoices.
 - **Speed on a laptop.** About 30–45 seconds per call on a 16 GB Apple M5 running Granite 8B locally; much faster on watsonx.ai. Extraction is a background job, and the explainer runs only when a clerk asks.
 - **Format drift.** The model sometimes answers in a slightly different shape than asked, such as citing "4.2 Supplier bank details" instead of "4.2". The checks normalize harmless variants and reject the rest; the evaluation found and fixed exactly this case (explainer v1 → v2).
+- **Citations are checked for existence, not support.** A cited section must be one the model was given, but nothing yet verifies that it supports the answer. The evaluation found one such case: a correct "No" justified from an unrelated section ([ai-layer.md](evaluation/ai-layer.md)). An entailment check is the next step if real usage shows it.
 - **Over-eager answers.** A request that merely mentions policy words can get past retrieval. The prompt and the citation check are the second line of defence; the golden set includes such requests.
 
 ## Versioning and monitoring
